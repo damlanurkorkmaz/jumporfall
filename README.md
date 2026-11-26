@@ -1,6 +1,6 @@
 # Jump or Fall · Zıpla ya da Düş
 
-Her sırada üç kutu var, yalnızca biri sağlam. Doğru kutuya zıplarsan bir sonraki sıraya geçersin; yanlış kutu çöker ve başa dönersin. Ama çöken kutular yerinde kalır, bastığın sağlam kutular yeşil iz bırakır: her denemede yolu biraz daha hatırlarsın.
+Her sırada üç kutu var, yalnızca biri sağlam. Doğru kutuya zıplarsan bir sonraki sıraya geçersin; yanlış kutu çöker ve başa dönersin. Yanlış koli içe doğru çöker, sağlam koli yeşil kurdeleyle paketlenir; çöken ve paketlenen kutular yerinde kalır: her denemede yolu biraz daha hatırlarsın.
 
 ![Uygulama simgesi](public/icon-192.png)
 
@@ -24,7 +24,7 @@ Telefonun ana ekranındaki ad: iOS'ta **Jump or Fall**; Android'de cihaz Türkç
 ## Nasıl oynanır
 
 1. Bir sonraki sıradaki kutulardan birine dokun.
-2. Sağlam kutu: ilerlersin, kutu yeşil iz bırakır. Çürük kutu: çöker, başa dönersin; çöken kutu yerinde kalır.
+2. Sağlam kutu: ilerlersin, kutu yeşil kurdele ve fiyonkla paketlenir. Çürük kutu: kenarları içe göçer, kapakları içeri katlanır, dibi yırtılır ve başa dönersin; çöken koli yerinde kalır.
 3. Kutuların üstündeki altınları topla, karakter aç.
 
 ### Bölümler
@@ -37,7 +37,7 @@ Telefonun ana ekranındaki ad: iOS'ta **Jump or Fall**; Android'de cihaz Türkç
 | 4 | Yem Altınlar | Altınlar çürük kutularda da çıkar |
 | 5 | Kayan Sıralar | Sıralar sağa sola kayar |
 | 6 | Saat İşliyor | 40 saniye; süre biterse kutular yeniden karılır |
-| 7 | Sis | İzler 2 düşüşten sonra kaybolur |
+| 7 | Sis | Çöken kutular ve kurdeleler 2 düşüşten sonra kaybolur |
 | 8 | Deprem | Her düşüşte bir sıra yeniden karışır |
 | 9 | Usta | 4 kutu + kayan sıralar + sis |
 | 10 | Final | 80 saniye + deprem + 4 kutu |

@@ -135,7 +135,8 @@ export class Game {
     const b = row.boxes[this.pc], p = this.P(this.px, 0, this.pz);
     if (b.solid) {
       if (live) sfx("land");
-      b.known = true; b.kAt = this.falls;
+      b.known = true; b.kAt = this.falls; b.bt = this.T;
+      if (p) this.burst(p[0], p[1] - p[2] * 0.2, "#bff5d8", 10);
       if (b.coin) { b.coin = false; if (live) { this.ev.coin(); sfx("coin"); } if (p) this.burst(p[0], p[1] - p[2] * 0.6, "#ffd23f", 14); }
       this.state = "idle"; this.furthest = Math.max(this.furthest, this.pr);
       if (this.mode === "endless") this.extend();
@@ -244,17 +245,12 @@ export class Game {
     }
     const t = this.cube(x, z, w, w, 0.55, 0, BOX); if (!t) return;
     const tp = [this.P(x - w * 0.07, 0, z - w / 2), this.P(x + w * 0.07, 0, z - w / 2), this.P(x + w * 0.07, 0, z + w / 2), this.P(x - w * 0.07, 0, z + w / 2)];
-    if (tp.every(Boolean)) this.poly(tp as P3[], "rgba(255,226,170,.55)");
+    if (tp.every(Boolean) && !this.vis(b)) this.poly(tp as P3[], "rgba(255,226,170,.55)");
     if (!this.demo && i === this.pr + 1 && this.state === "idle") {
       ctx.strokeStyle = `rgba(255,255,255,${0.45 + 0.35 * Math.sin(this.T * 5)})`; ctx.lineWidth = 2.5; ctx.beginPath();
       t.forEach((p, j) => (j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.stroke();
     }
-    if (this.vis(b)) {
-      const p = this.P(x, 0, z)!;
-      ctx.fillStyle = "rgba(60,220,130,.85)"; ctx.beginPath(); ctx.ellipse(p[0], p[1], w * 0.24 * p[2], w * 0.09 * p[2], 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1.5, p[2] * 0.03); ctx.beginPath();
-      ctx.moveTo(p[0] - p[2] * 0.09, p[1]); ctx.lineTo(p[0] - p[2] * 0.02, p[1] + p[2] * 0.03); ctx.lineTo(p[0] + p[2] * 0.1, p[1] - p[2] * 0.04); ctx.stroke();
-    }
+    if (this.vis(b)) this.drawRibbon(x, z, w, this.T - b.bt);
     if (b.coin) {
       const p = this.P(x, 0.42 + Math.sin(this.T * 3 + b.cp) * 0.07, z);
       const ci = coinImage();
@@ -266,6 +262,44 @@ export class Game {
         ctx.restore();
       }
     }
+  }
+
+  /** Doğru kutu: yeşil kurdeleyle paketlenir, ortasında fiyonk. since: paketlemeden bu yana geçen süre (sn). */
+  private drawRibbon(x: number, z: number, w: number, since: number) {
+    const ctx = this.ctx, hw = w / 2, rw = w * 0.075, h = 0.55, G = "#3fb27f", GD = "#2a8a5f";
+    const k = Math.max(0, Math.min(1, since / 0.3));
+    const q = (pts: (P3 | null)[], fill: string) => { if (pts.every(Boolean)) this.poly(pts as P3[], fill, "rgba(20,70,45,.5)"); };
+    const P = (a: number, b: number, c: number) => this.P(a, b, c);
+    // Kurdele merkezden kenarlara doğru sarılır
+    const r = hw * k;
+    q([P(x - rw, 0, z - r), P(x + rw, 0, z - r), P(x + rw, 0, z + r), P(x - rw, 0, z + r)], G);
+    q([P(x - r, 0, z - rw), P(x + r, 0, z - rw), P(x + r, 0, z + rw), P(x - r, 0, z + rw)], G);
+    if (k >= 1) {
+      q([P(x - rw, 0, z - hw), P(x + rw, 0, z - hw), P(x + rw, -h, z - hw), P(x - rw, -h, z - hw)], GD); // ön yüzden aşağı
+      if (x + hw < this.camX) q([P(x + hw, 0, z - rw), P(x + hw, 0, z + rw), P(x + hw, -h, z + rw), P(x + hw, -h, z - rw)], GD);
+      else if (x - hw > this.camX) q([P(x - hw, 0, z + rw), P(x - hw, 0, z - rw), P(x - hw, -h, z - rw), P(x - hw, -h, z + rw)], GD);
+    }
+    // Fiyonk: geri yaylanarak büyür
+    const c = P(x, 0, z); if (!c) return;
+    const kb = Math.max(0, Math.min(1, (since - 0.15) / 0.35)), c1 = 1.70158;
+    const pop = kb <= 0 ? 0 : 1 + (c1 + 1) * Math.pow(kb - 1, 3) + c1 * Math.pow(kb - 1, 2);
+    if (pop <= 0) return;
+    const sz = c[2] * w * 0.2 * pop;
+    ctx.save(); ctx.translate(c[0], c[1] - sz * 0.15);
+    ctx.lineWidth = Math.max(1, sz * 0.09); ctx.strokeStyle = "#1f5c3d"; ctx.lineJoin = "round";
+    for (const d of [-1, 1]) { // kuyruklar
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(d * sz * 0.45, sz * 0.75); ctx.lineTo(d * sz * 0.2, sz * 0.62); ctx.lineTo(d * sz * 0.05, sz * 0.8); ctx.closePath();
+      ctx.fillStyle = GD; ctx.fill(); ctx.stroke();
+    }
+    for (const d of [-1, 1]) { // ilmekler
+      ctx.beginPath(); ctx.ellipse(d * sz * 0.52, -sz * 0.22, sz * 0.55, sz * 0.34, d * -0.45, 0, Math.PI * 2);
+      ctx.fillStyle = G; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(d * sz * 0.5, -sz * 0.22, sz * 0.24, sz * 0.13, d * -0.45, 0, Math.PI * 2);
+      ctx.fillStyle = GD; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(0, -sz * 0.08, sz * 0.22, 0, Math.PI * 2); ctx.fillStyle = "#4fd093"; ctx.fill(); ctx.stroke(); // düğüm
+    ctx.beginPath(); ctx.arc(-sz * 0.06, -sz * 0.14, sz * 0.07, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fill();
+    ctx.restore();
   }
 
   /**
