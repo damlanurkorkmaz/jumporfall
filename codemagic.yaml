@@ -10,7 +10,7 @@
 # 2. Apple Developer hesabında bundle ID'yi (com.damlanurkorkmaz.jumporfall) kaydet,
 #    App Store Connect'te "Jump or Fall" için uygulama kaydını oluştur
 #    (birincil dil: English; Türkçe yerelleştirmede ad: "Zıpla ya da Düş: Kutu Oyunu").
-# 3. App Store Connect > Jump or Fall > Genel Bilgiler'deki "Apple ID" numarasını APP_STORE_APPLE_ID'ye yaz.
+# 3. App Store Connect'teki Apple ID (6839609719) aşağıda APP_STORE_APPLE_ID'de yazılı.
 # 4. Codemagic > Code signing identities'e bir "Apple Distribution" sertifikası ekle
 #    (ya da Codemagic'e oluşturt). Profil, aşağıdaki ios_signing ile otomatik alınır.
 
@@ -28,7 +28,7 @@ workflows:
       vars:
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
-        APP_STORE_APPLE_ID: 0      # TODO: App Store Connect'te JUMP OR FALL'un Apple ID'sini yaz (uygulama kaydı oluşunca)
+        APP_STORE_APPLE_ID: 6839609719   # App Store Connect > Jump or Fall > Genel Bilgiler > Apple ID
       node: 20
       xcode: latest
       cocoapods: default
@@ -48,15 +48,18 @@ workflows:
         script: npx cap sync ios
       - name: Kod imzalama ayarlarını projeye uygula
         script: xcode-project use-profiles --project ios/App/App.xcodeproj
-      - name: Build numarasını ayarla
+      - name: Build numarasını bir artır
         script: |
-          # Tarih-saat tabanlı numara (YYMMDDHHmm): her zaman artar, aynı anda çalışan
-          # derlemelerde bile çakışmaz. TestFlight'taki son numaradan küçük kalırsa onun bir fazlası kullanılır.
-          STAMP=$(date -u +%y%m%d%H%M)
-          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
-          BUILD_NUMBER=$STAMP
-          if [ "$LATEST" -ge "$BUILD_NUMBER" ] 2>/dev/null; then BUILD_NUMBER=$((LATEST + 1)); fi
-          echo "TestFlight'taki son numara: $LATEST · Yeni build numarası: $BUILD_NUMBER"
+          # Her derlemede build numarası, App Store Connect'teki en büyük numaranın bir fazlası olur
+          # (TestFlight ve App Store'daki derlemelerin ikisine de bakılır). Hiç derleme yoksa 1'den başlar.
+          # Sürüm numarası (1.0.0 gibi) değişmez; o Xcode'daki MARKETING_VERSION'dan gelir.
+          TF=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          AS=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          case "$TF" in ''|*[!0-9]*) TF=0 ;; esac
+          case "$AS" in ''|*[!0-9]*) AS=0 ;; esac
+          LATEST=$(( TF > AS ? TF : AS ))
+          BUILD_NUMBER=$((LATEST + 1))
+          echo "TestFlight: $TF · App Store: $AS · Yeni build numarası: $BUILD_NUMBER"
           cd ios/App
           agvtool new-version -all "$BUILD_NUMBER"
       - name: IPA oluştur
