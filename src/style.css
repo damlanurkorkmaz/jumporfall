@@ -3,7 +3,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#13294b;overscroll-behavior:none}
 body{font:17px/1.4 "Baloo 2",ui-rounded,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit}
-canvas{position:fixed;inset:0;touch-action:none;display:block}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 h1,h2{margin:0;font-weight:800}
 
 .screen{position:fixed;inset:0;display:none;flex-direction:column;padding:calc(var(--st) + 14px) 16px calc(var(--sb) + 16px);z-index:5}

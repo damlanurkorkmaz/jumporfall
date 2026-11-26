@@ -37,7 +37,7 @@ export interface GameEvents {
 }
 
 const GAP = 1.7, CAMH = 2.3;
-const BOX = ["#e6ae6e", "#b9783f", "#9a6233"], BRK = ["#4a2c16", "#8a5528", "#6e4220"];
+const BOX = ["#e6ae6e", "#b9783f", "#9a6233"], OPEN = ["#6e4220", "#b9783f", "#9a6233"];
 const STONE = ["#9fb3bd", "#6f8692", "#5b707c"], FIN = ["#fbf6ea", "#c9c0ad", "#aea48f"], CHK = ["#9cc6e8", "#5f8db6", "#4a7399"];
 type P3 = [number, number, number];
 
@@ -236,12 +236,10 @@ export class Game {
 
   private drawBox(i: number, c: number, r: BoxRow) {
     const ctx = this.ctx, x = this.rowX(i, c), z = i * GAP, w = this.spc(r.cols) * 0.8, b = r.boxes[c];
-    const mid = (p: number[], q: number[], t = 0.5): [number, number] => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
     if (this.vis(b) && !b.solid) {
-      const k = b.bt ? Math.min(1, (this.T - b.bt) / 0.3) : 1, t = this.cube(x, z, w, w, 0.55 - 0.32 * k, -0.32 * k, BRK); if (!t) return;
-      const ctr = mid(t[0], t[2]), ins = t.map((p) => mid(p, ctr, 0.22)); this.poly(ins, "#140b05");
-      ctx.strokeStyle = "#e6ae6e"; ctx.lineWidth = Math.max(1, t[0][2] * 0.025); ctx.beginPath();
-      ctx.moveTo(...mid(t[0], t[1], 0.15)); ctx.lineTo(...mid(ins[0], ins[1], 0.4)); ctx.lineTo(...mid(t[0], t[1], 0.55)); ctx.lineTo(...mid(ins[0], ins[1], 0.8)); ctx.lineTo(...mid(t[0], t[1], 0.9)); ctx.stroke();
+      // Kapakları açılmış, dibi yırtılmış boş koli. k: 0 → kapaklar kapalı, 1 → tamamen açık
+      const k = b.bt ? Math.min(1, (this.T - b.bt) / 0.3) : 1;
+      this.drawOpenBox(x, z, w, 1 - Math.pow(1 - k, 3));
       return;
     }
     const t = this.cube(x, z, w, w, 0.55, 0, BOX); if (!t) return;
@@ -268,6 +266,46 @@ export class Game {
         ctx.restore();
       }
     }
+  }
+
+  /** Açılmış boş koli: arka kapak dik, yan kapaklar dışa, ön kapak öne sarkık; içi karton, dibi yırtık. */
+  private drawOpenBox(x: number, z: number, w: number, k: number) {
+    const ctx = this.ctx, hw = w / 2, hd = w / 2, h = 0.55, f = w * 0.46;
+    const L = (a: number, b: number) => a + (b - a) * k;
+    const P = (a: number, b: number, c: number) => this.P(a, b, c);
+    const quad = (pts: (P3 | null)[], fill: string, edge = true) => { if (pts.every(Boolean)) this.poly(pts as P3[], fill, edge ? "rgba(50,25,8,.4)" : undefined); };
+    const tape = (pts: (P3 | null)[]) => quad(pts, "rgba(255,226,170,.75)", false);
+    const a = P(x - hw, 0, z - hd), b = P(x + hw, 0, z - hd), c = P(x + hw, 0, z + hd), e = P(x - hw, 0, z + hd);
+    if (!a || !b || !c || !e) return;
+    // Arka kapak: arka kenardan yukarı ve geriye açılır
+    const bzOut = L(z + hd - f, z + hd + f * 0.45), byOut = L(0, f * 0.8);
+    quad([e, c, P(x + hw * 0.96, byOut, bzOut), P(x - hw * 0.96, byOut, bzOut)], "#d39a58");
+    tape([P(x - w * 0.07, 0, z + hd), P(x + w * 0.07, 0, z + hd), P(x + w * 0.07, byOut * 0.55, z + hd + (bzOut - z - hd) * 0.55), P(x - w * 0.07, byOut * 0.55, z + hd + (bzOut - z - hd) * 0.55)]);
+    // Yan kapaklar: sağ ve sol kenarlardan dışa ve hafif yukarı
+    const sy = L(0, f * 0.42);
+    quad([e, a, P(L(x - hw + f, x - hw - f * 0.75), sy, z - hd * 0.94), P(L(x - hw + f, x - hw - f * 0.75), sy, z + hd * 0.94)], "#c98c4e");
+    quad([b, c, P(L(x + hw - f, x + hw + f * 0.75), sy, z + hd * 0.94), P(L(x + hw - f, x + hw + f * 0.75), sy, z - hd * 0.94)], "#c98c4e");
+    // Gövde: dış duvarlar karton, üstü açık
+    const t = this.cube(x, z, w, w, h, 0, OPEN); if (!t) return;
+    ctx.save();
+    ctx.beginPath(); t.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip();
+    const eb = P(x - hw, -h, z + hd), cb = P(x + hw, -h, z + hd), ab = P(x - hw, -h, z - hd), bb = P(x + hw, -h, z - hd);
+    quad([e, c, cb, eb], "#8a5528", false); // içteki arka duvar, ışık alır
+    if (ab && bb && cb && eb) {
+      this.poly([ab, bb, cb, eb], "#140b05"); // dibi yırtılıp açılmış
+      // Yırtık karton kenarı
+      ctx.fillStyle = "#a8683a"; ctx.beginPath(); ctx.moveTo(eb[0], eb[1]);
+      for (let i = 1; i <= 8; i++) { const u = i / 8, px = eb[0] + (cb[0] - eb[0]) * u, py = eb[1] + (cb[1] - eb[1]) * u; ctx.lineTo(px - (cb[0] - eb[0]) / 16, py + (i % 2 ? 1 : 0.35) * eb[2] * 0.06); ctx.lineTo(px, py); }
+      ctx.lineTo(cb[0], cb[1] - eb[2] * 0.02); ctx.lineTo(eb[0], eb[1] - eb[2] * 0.02); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // Karton kalınlığı: ağzın açık renkli kenarı
+    ctx.strokeStyle = "#f0c58a"; ctx.lineWidth = Math.max(1.2, a[2] * 0.03);
+    ctx.beginPath(); t.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.stroke();
+    // Ön kapak: ön kenardan öne ve aşağı sarkar
+    const fzOut = L(z - hd + f, z - hd - f * 0.55), fyOut = L(0, -f * 0.6);
+    quad([a, b, P(x + hw * 0.96, fyOut, fzOut), P(x - hw * 0.96, fyOut, fzOut)], "#e6ae6e");
+    tape([P(x - w * 0.07, 0, z - hd), P(x + w * 0.07, 0, z - hd), P(x + w * 0.07, fyOut * 0.6, z - hd + (fzOut - z + hd) * 0.6), P(x - w * 0.07, fyOut * 0.6, z - hd + (fzOut - z + hd) * 0.6)]);
   }
 
   private drawPlat(i: number, r: PlatRow) {
