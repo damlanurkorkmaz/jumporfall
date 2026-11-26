@@ -10,7 +10,8 @@ import { Game, LEVELS, starLimits, starsFor } from "./game";
 import { CHARS, RARITY_COLOR, charUrl, preloadChars, type CharId } from "./chars";
 import { CHAR_TEXT, LEVEL_TEXT, lang, setLanguage, t, type LangSetting } from "./i18n";
 import { defaultSave, loadSave, persist, restoreSave, todayKey, type SaveData } from "./save";
-import { music, prefs, sfx } from "./audio";
+import { music, prefs, sfx, vibrate } from "./audio";
+import { COIN_URL } from "./coin";
 
 const VERSION = "1.0.0";
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -27,7 +28,7 @@ function applyPrefs() { prefs.sfx = save.sfx; prefs.music = save.music; prefs.vi
 const store = () => persist(save);
 
 /* ---------- ekranlar ---------- */
-type ScreenId = "menu" | "levels" | "intro" | "pause" | "result" | "shop" | "settings" | "daily" | "howto" | null;
+type ScreenId = "menu" | "levels" | "intro" | "pause" | "result" | "record" | "shop" | "settings" | "daily" | "howto" | null;
 let current: ScreenId = "menu";
 function show(id: ScreenId) {
   current = id;
@@ -43,7 +44,8 @@ function coinsEverywhere() { document.querySelectorAll(".coin .coins-n").forEach
 
 function renderMenu() {
   $("#logo").textContent = lang() === "tr" ? "Zıpla\nya da Düş" : "Jump\nor Fall";
-  $("#m-best").textContent = save.best ? t("bestEndless", { n: save.best }) : "";
+  $("#m-best").textContent = String(save.best);
+  $("#m-stars").textContent = `${Object.values(save.stars).reduce((a, b) => a + b, 0)}/${LEVELS.length * 3}`;
   $("#daily-badge").style.display = dailyReady() ? "" : "none";
   coinsEverywhere();
 }
@@ -116,7 +118,9 @@ function updateHUD() {
   } else {
     const h = Math.max(0, game.hearts);
     $("#h-title").textContent = t("endless");
-    $("#h-sub").textContent = `${"♥".repeat(h)}${"♡".repeat(3 - h)} · ${t("distance", { n: game.furthest })}`;
+    const sub = $("#h-sub"); sub.textContent = `${"♥".repeat(h)}${"♡".repeat(3 - h)} · `;
+    const d = document.createElement(recordShown ? "b" : "span"); d.textContent = t("distance", { n: game.furthest }); sub.appendChild(d);
+    if (!recordShown && runBest > 0 && game.furthest > runBest && game.state !== "over") liveRecord(runBest, game.furthest);
   }
   $("#timer").style.display = game.L.time ? "flex" : "none";
 }
@@ -139,16 +143,46 @@ function onWin(falls: number, secs: number) {
   $("#b-again").onclick = () => { sfx("tap"); backToMenuScene(); openIntro(li); };
   show("result");
 }
+/* ---------- rekor kutlamaları ---------- */
+let runBest = 0, recordShown = false;
+/** Oyun sırasında eski rekor geçildiği an: oyunu durdurmadan 2 saniyelik kutlama. */
+function liveRecord(prev: number, now: number) {
+  recordShown = true;
+  $("#lr-sub").textContent = t("recordRows", { a: prev, b: now });
+  const el = $("#live-record"); el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
+  game.celebrate(); sfx("win"); vibrate("light");
+  setTimeout(() => el.classList.remove("on"), 2300);
+  updateHUD();
+}
+/** Sonsuz mod rekorla bittiğinde: dönen ışıklar, kupa ve sayarak yükselen skor. */
+let countTimer = 0;
+function showRecord(dist: number, prev: number, coins: number) {
+  $("#rr-stamp").textContent = t("plusRows", { n: dist - prev });
+  $("#rr-stamp").style.display = prev > 0 ? "" : "none";
+  $("#rr-coins").textContent = "+" + coins;
+  const num = $("#rr-num"), start = performance.now();
+  clearInterval(countTimer);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) num.textContent = String(dist);
+  else countTimer = window.setInterval(() => {
+    const k = Math.min(1, (performance.now() - start) / 1300), e = 1 - Math.pow(1 - k, 3);
+    num.textContent = String(Math.round(dist * e));
+    if (k >= 1) { clearInterval(countTimer); sfx("coin"); }
+  }, 30);
+  game.celebrate();
+  show("record");
+}
+
 function onOver(dist: number) {
   if (scene !== "play") return;
   const prev = save.best, rec = dist > prev;
-  if (rec) { save.best = dist; store(); }
-  sfx(rec ? "win" : "lose");
+  if (rec) { save.best = dist; store(); sfx("win"); setTimeout(() => showRecord(dist, prev, save.coins - (coinsAtStart ?? save.coins)), 300); return; }
+  sfx("lose");
   $("#r-title").textContent = t("outOfLives");
   $("#r-sub").textContent = t("endless");
   const stars = $("#r-stars"); stars.className = "stars hearts"; stars.textContent = "♥♥♥";
   setStats([[dist, t("statDistance")], [save.best, t("statBest")], ["+" + (save.coins - (coinsAtStart ?? save.coins)), t("statCoins")]]);
-  $("#r-note").textContent = rec ? t("newRecord") : t("toRecord", { n: prev - dist + 1 });
+  $("#r-note").textContent = t("toRecord", { n: prev - dist + 1 });
   const next = $("#b-next"); next.style.display = ""; next.textContent = t("playAgain");
   next.onclick = () => { sfx("tap"); startEndless(); };
   $("#b-again").textContent = t("characters");
@@ -162,7 +196,7 @@ function setStats(items: [string | number, string][]) {
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 let coinsAtStart: number | null = null;
 function startLevel(i: number) { coinsAtStart = save.coins; play("level", i); }
-function startEndless() { coinsAtStart = save.coins; play("endless"); }
+function startEndless() { coinsAtStart = save.coins; runBest = save.best; recordShown = false; play("endless"); }
 function backToMenuScene() { scene = "menu"; startDemo(); }
 
 /* ---------- karakterler ---------- */
@@ -253,6 +287,9 @@ $("#b-resume").onclick = () => { sfx("tap"); paused = false; music(true, "game")
 $("#b-restart").onclick = () => { sfx("tap"); game.mode === "level" ? startLevel(game.li) : startEndless(); };
 $("#b-quit").onclick = () => { sfx("tap"); scene = "menu"; show("menu"); };
 $("#b-menu").onclick = () => { sfx("tap"); scene = "menu"; show("menu"); };
+$("#b-rec-again").onclick = () => { sfx("tap"); startEndless(); };
+$("#b-rec-shop").onclick = () => { sfx("tap"); backToMenuScene(); show("shop"); };
+$("#b-rec-menu").onclick = () => { sfx("tap"); scene = "menu"; show("menu"); };
 $("#b-howto").onclick = () => { sfx("tap"); show("howto"); };
 $("#b-howto-ok").onclick = () => { sfx("tap"); save.tutorialDone = true; store(); show(scene === "play" ? null : "menu"); };
 
@@ -298,6 +335,7 @@ function loop(now: number) {
 /* ---------- başlangıç ---------- */
 async function boot() {
   resize(); applyPrefs(); preloadChars();
+  document.querySelectorAll<HTMLImageElement>(".coin-img").forEach((i) => (i.src = COIN_URL));
   await setLanguage(save.lang);
   startDemo(); show("menu"); requestAnimationFrame(loop);
   // Kalıcı depodaki kayıt daha yeniyse onu kullan

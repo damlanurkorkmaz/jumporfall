@@ -89,6 +89,11 @@ const tr = {
   howto3: "Kutuların üstündeki altınları topla, yeni karakterler aç. Her bölüm yeni bir kural getirir.",
   gotIt: "Anladım",
   locked: "Kilitli",
+  starsShort: "Yıldız",
+  bestShort: "En iyi",
+  recordRows: "{a} → {b} sıra",
+  rowsReached: "sıra ilerledin",
+  plusRows: "+{n} sıra!",
 } as const;
 
 export type Key = keyof typeof tr;
@@ -173,6 +178,11 @@ const en: Record<Key, string> = {
   howto3: "Collect the coins on the boxes to unlock new characters. Every level adds a new rule.",
   gotIt: "Got it",
   locked: "Locked",
+  starsShort: "Stars",
+  bestShort: "Best",
+  recordRows: "{a} → {b} rows",
+  rowsReached: "rows reached",
+  plusRows: "+{n} rows!",
 };
 
 /** Bölüm adları ve açıklamaları */

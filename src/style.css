@@ -25,7 +25,7 @@ h1,h2{margin:0;font-weight:800}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .ib{width:46px;height:46px;flex:none;border:0;border-radius:14px;background:rgba(255,246,232,.94);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;line-height:1;cursor:pointer}
 .coin{height:46px;flex:none;padding:0 12px;border-radius:14px;background:rgba(255,246,232,.94);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);display:flex;align-items:center;gap:6px;font-weight:800;font-size:19px}
-.coin i,.d-coin i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a8,#ffc21a 55%,#d48b00);display:inline-block}
+.coin .coin-img{width:26px;height:26px}
 .note{text-align:center;font-size:15px;color:#ffe9cf;margin-top:12px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 
 /* menü */
@@ -66,7 +66,7 @@ h1,h2{margin:0;font-weight:800}
 .stats{display:flex;gap:10px}
 .stats div{flex:1;background:#f1e4cf;border-radius:16px;padding:8px 4px}
 .stats b{display:block;font-size:26px;line-height:1.1}.stats span{font-size:14px;color:#6b4a2a}
-.d-coin{display:flex;justify-content:center;margin:14px 0 4px}.d-coin i{width:84px;height:84px;box-shadow:0 6px 0 #b07400}
+.d-coin{display:flex;justify-content:center;margin:14px 0 4px}.d-coin .coin-img{width:96px;height:96px;animation:float 2.4s ease-in-out infinite}
 .d-amount{font-size:40px;font-weight:800;color:#c98a00;line-height:1}
 .howto ol{list-style:none;padding:0;margin:14px 0 4px;text-align:left;display:flex;flex-direction:column;gap:12px}
 .howto li{display:flex;gap:12px;align-items:flex-start}
@@ -111,6 +111,41 @@ h1,h2{margin:0;font-weight:800}
 .tg input:checked+i{background:#3fb27f}.tg input:checked+i::after{transform:translateX(24px)}
 .tg input:focus-visible+i{outline:3px solid var(--acc);outline-offset:2px}
 
+/* ana menü düğmelerindeki ilerleme kutucukları */
+.btn.split{justify-content:space-between;min-height:64px;padding:0 10px 0 22px}
+.stat-chip{display:flex;align-items:center;gap:6px;height:46px;padding:0 12px 0 8px;border-radius:13px;background:rgba(0,0,0,.22)}
+.stat-chip>span{display:flex;flex-direction:column;line-height:1;text-align:left}
+.stat-chip small{font-size:12px;font-weight:700;opacity:.85}.stat-chip b{font-size:20px}
+
+/* canlı rekor kutlaması */
+#live-record{position:fixed;left:0;right:0;top:calc(var(--st) + 140px);display:none;justify-content:center;z-index:4;pointer-events:none}
+#live-record.on{display:flex;animation:lrCycle 2.2s ease-in-out both}
+.lr-banner{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:10px 22px 10px 14px;border-radius:22px;background:linear-gradient(180deg,#ffe066,#ffb400);box-shadow:0 6px 0 #b87400,0 16px 30px rgba(0,0,0,.35);color:#5a3300;line-height:1;animation:popIn .7s cubic-bezier(.2,.9,.3,1.3) both}
+.lr-banner b{display:block;font-size:28px}.lr-banner span{font-size:16px;font-weight:700}
+.lr-shine{position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.7),rgba(255,255,255,0));animation:shine 1.6s ease-in-out .5s infinite}
+.lr-ring{position:absolute;top:-24px;left:50%;width:120px;height:120px;margin-left:-60px;border-radius:50%;border:4px solid #ffd84a;animation:ring 1.2s ease-out .15s 2}
+#h-sub b{display:inline;font-size:inherit;color:#ffd84a}
+@keyframes lrCycle{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0}}
+@keyframes popIn{0%{transform:scale(.3) rotate(-8deg);opacity:0}55%{transform:scale(1.12) rotate(3deg);opacity:1}75%{transform:scale(.96) rotate(-1deg)}100%{transform:none}}
+@keyframes shine{0%{transform:translateX(-140%) skewX(-20deg)}60%,100%{transform:translateX(260%) skewX(-20deg)}}
+@keyframes ring{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+
+/* rekor sonuç ekranı */
+#s-record{overflow:hidden}
+.rr-rays{position:absolute;left:50%;top:calc(var(--st) + 190px);width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;background:repeating-conic-gradient(rgba(255,216,74,.32) 0deg 10deg,rgba(255,216,74,0) 10deg 24deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 62%);mask:radial-gradient(circle,#000 18%,transparent 62%);animation:spin 14s linear infinite;pointer-events:none}
+.rr-trophy{position:relative;width:160px;height:150px;margin-bottom:-14px;z-index:1;animation:bounceIn .8s cubic-bezier(.2,.9,.3,1.3) both}
+.rr-float{animation:float 2.4s ease-in-out 1s infinite}
+.rr-card{overflow:visible}
+.rr-title{color:#c8502a;font-size:40px}
+.rr-num{font-size:92px;line-height:1;font-weight:800;margin-top:4px}
+.rr-sub{display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700;color:#8a5a2a;margin-bottom:6px}
+.rr-coins{display:flex;align-items:center;gap:4px;background:#f1e4cf;border-radius:99px;padding:2px 10px 2px 4px;font-size:17px;color:var(--ink)}.rr-coins .coin-img{width:22px;height:22px}
+.rr-stamp{position:absolute;top:-18px;right:14px;background:#ff5a3c;color:#fff;font-weight:800;font-size:15px;padding:4px 12px;border-radius:10px;box-shadow:0 3px 0 #b8331a;animation:stamp .5s ease-out .9s both}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bounceIn{0%{transform:translateY(-60px) scale(.5);opacity:0}60%{transform:translateY(6px) scale(1.08);opacity:1}80%{transform:translateY(-4px) scale(.98)}100%{transform:none}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-14deg);opacity:0}60%{transform:scale(.92) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-6deg);opacity:1}}
+
 /* oyun üst bilgisi */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(var(--st) + 10px) 14px 0;display:none;z-index:3;pointer-events:none}
 #hud.on{display:block}
@@ -126,4 +161,4 @@ h1,h2{margin:0;font-weight:800}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #hint{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 24px);text-align:center;font-weight:700;color:#ffe9cf;text-shadow:0 2px 6px rgba(0,0,0,.7);z-index:3;pointer-events:none;opacity:0;transition:.4s}
 #hint.on{opacity:1}
-@media (prefers-reduced-motion:reduce){.btn,#toast,#hint{transition:none}#sc-img{animation:none}}
+@media (prefers-reduced-motion:reduce){.btn,#toast,#hint{transition:none}#sc-img,.d-coin .coin-img,.lr-banner,.lr-shine,.lr-ring,.rr-rays,.rr-trophy,.rr-float,.rr-stamp{animation:none}#live-record.on{animation:none}}

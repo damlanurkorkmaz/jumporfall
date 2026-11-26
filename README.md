@@ -42,7 +42,7 @@ Telefonun ana ekranındaki ad: iOS'ta **Jump or Fall**; Android'de cihaz Türkç
 | 9 | Usta | 4 kutu + kayan sıralar + sis |
 | 10 | Final | 80 saniye + deprem + 4 kutu |
 
-Yıldızlar düşüş sayısına göre verilir (bölüm tanıtımında yazar). **Sonsuz Mod:** 3 can, her 12 sırada kontrol noktası (+1 can), ilerledikçe 4 kutulu ve kayan sıralar gelir; en iyi mesafe kaydedilir.
+Yıldızlar düşüş sayısına göre verilir (bölüm tanıtımında yazar). **Sonsuz Mod:** 3 can, her 12 sırada kontrol noktası (+1 can), ilerledikçe 4 kutulu ve kayan sıralar gelir; en iyi mesafe kaydedilir ve ana menüde Sonsuz Mod düğmesinde görünür. Oyun sırasında eski rekor geçildiği an oyunu durdurmadan 2 saniyelik bir "Yeni rekor!" kutlaması çıkar; oyun rekorla biterse dönen ışıklar, kupa ve sayarak yükselen skorla özel bir rekor ekranı açılır.
 
 ### Karakterler
 
@@ -68,6 +68,7 @@ src/
   main.ts    ekranlar (menü, bölümler, tanıtım, oyun, sonuç, karakterler, ayarlar, günlük ödül), döngü
   game.ts    oyun motoru: kutu sıraları, zıplama, düşme, kamera, bölüm kuralları, çizim
   chars.ts   9 karakterin SVG çizimi, nadirlik ve fiyatlar
+  coin.ts    altın çizimi (menüler ve oyundaki dönen altınlar)
   i18n.ts    Türkçe / İngilizce metinler ve dil seçimi
   audio.ts   dosyasız WebAudio ses efektleri, fon müziği, titreşim (@capacitor/haptics)
   save.ts    kayıt (@capacitor/preferences + localStorage)

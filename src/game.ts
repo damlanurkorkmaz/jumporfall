@@ -1,5 +1,6 @@
 /** Oyun motoru: kutu sıraları, zıplama, düşme, kamera ve çizim. */
 import { charImage, type CharId } from "./chars";
+import { coinImage } from "./coin";
 import { sfx, vibrate } from "./audio";
 
 export interface LevelDef { rows: number; cols: number; coins?: number; move?: boolean; time?: number; fog?: number; quake?: boolean; }
@@ -258,10 +259,13 @@ export class Game {
     }
     if (b.coin) {
       const p = this.P(x, 0.42 + Math.sin(this.T * 3 + b.cp) * 0.07, z);
-      if (p) {
-        const rx = Math.max(1, 0.15 * p[2] * Math.abs(Math.cos(this.T * 2.2 + b.cp)));
-        ctx.fillStyle = "#d48b00"; ctx.beginPath(); ctx.ellipse(p[0], p[1], rx, 0.15 * p[2], 0, 0, 7); ctx.fill();
-        ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.ellipse(p[0], p[1], rx * 0.78, 0.12 * p[2], 0, 0, 7); ctx.fill();
+      const ci = coinImage();
+      if (p && ci.complete) {
+        // Dönen altın: genişliği kosinüsle daralıp genişler
+        const size = 0.34 * p[2], sx = Math.max(0.08, Math.abs(Math.cos(this.T * 2.2 + b.cp)));
+        ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(sx, 1);
+        ctx.drawImage(ci, -size / 2, -size / 2, size, size);
+        ctx.restore();
       }
     }
   }
@@ -284,9 +288,10 @@ export class Game {
   }
 
   private drawPlayer() {
+    if (this.state === "over") return;
     const ctx = this.ctx, p = this.P(this.px, this.py, this.pz); if (!p) return;
     const [sx, sy, s] = p;
-    if (this.state !== "fall") {
+    if (this.state !== "fall" && this.py >= 0) {
       const sh = this.P(this.px, 0, this.pz);
       if (sh) { ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], (0.3 * sh[2]) / (1 + this.py), (0.09 * sh[2]) / (1 + this.py), 0, 0, 7); ctx.fill(); }
     }
@@ -319,6 +324,8 @@ export class Game {
   }
 
   private burst(x: number, y: number, c: string, n: number) { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * 360, vy: -Math.random() * 320 - 60, l: 1, c, s: 3 + Math.random() * 5 }); }
+  /** Rekor gibi anlar için konfeti yağdırır. */
+  celebrate() { this.confetti(); }
   private confetti() { const cs = ["#ff7a45", "#ffd23f", "#3fd0b6", "#7b6cf6", "#fff"]; for (let i = 0; i < 90; i++) this.parts.push({ x: Math.random() * this.W, y: -20 - Math.random() * this.H * 0.4, vx: (Math.random() - 0.5) * 80, vy: Math.random() * 80, l: 2.5, c: cs[i % 5], s: 4 + Math.random() * 5 }); }
 
   draw() {
