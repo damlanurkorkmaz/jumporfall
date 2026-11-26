@@ -53,6 +53,35 @@ export function sfx(k: Sfx): void {
   }
 }
 
+/**
+ * Düşerken "aaağğ" çığlığı: testere dişi dalga, "a" ünlüsünün formantlarından geçer;
+ * perde önce hafifçe yükselir sonra aşağı kayar, ses düştükçe kısılıp boğuklaşır.
+ * pitch: karakterin ses perdesi (1 = Pofuduk).
+ */
+export function scream(pitch = 1, out?: AudioNode): void {
+  if (!prefs.sfx) return;
+  const a = out ? (out.context as AudioContext) : ctx(); if (!a || !(out || master)) return;
+  const t = a.currentTime + 0.02, dur = 1.05, f0 = 470 * pitch;
+  const o = a.createOscillator(); o.type = "sawtooth";
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.linearRampToValueAtTime(f0 * 1.12, t + 0.14);
+  o.frequency.exponentialRampToValueAtTime(f0 * 0.3, t + dur);
+  const lfo = a.createOscillator(), lg = a.createGain(); // titreme
+  lfo.frequency.value = 7.5; lg.gain.value = f0 * 0.045; lfo.connect(lg).connect(o.frequency);
+  const mix = a.createGain(); mix.gain.value = 1;
+  for (const [f, q, g] of [[820, 6, 1], [1200, 8, 0.7], [2600, 10, 0.25]] as const) { // "a" ünlüsü
+    const bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f * (0.85 + 0.15 * pitch); bp.Q.value = q;
+    const bg = a.createGain(); bg.gain.value = g; o.connect(bp).connect(bg).connect(mix);
+  }
+  const lp = a.createBiquadFilter(); lp.type = "lowpass"; // uzaklaştıkça boğuklaşır
+  lp.frequency.setValueAtTime(6000, t); lp.frequency.exponentialRampToValueAtTime(700, t + dur);
+  const env = a.createGain();
+  env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.5, t + 0.04);
+  env.gain.setValueAtTime(0.5, t + 0.3); env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  mix.connect(lp).connect(env).connect(out || master!);
+  o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+}
+
 export function vibrate(kind: "fall" | "quake" | "light"): void {
   if (!prefs.vibration) return;
   if (Capacitor.isNativePlatform()) {

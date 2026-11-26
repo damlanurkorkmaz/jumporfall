@@ -1,7 +1,7 @@
 /** Oyun motoru: kutu sıraları, zıplama, düşme, kamera ve çizim. */
-import { charImage, type CharId } from "./chars";
+import { CHARS, charImage, type CharId } from "./chars";
 import { coinImage } from "./coin";
-import { sfx, vibrate } from "./audio";
+import { scream, sfx, vibrate } from "./audio";
 
 export interface LevelDef { rows: number; cols: number; coins?: number; move?: boolean; time?: number; fog?: number; quake?: boolean; }
 
@@ -144,7 +144,10 @@ export class Game {
     } else {
       this.falls++; b.known = true; b.kAt = this.falls; b.bt = this.T; b.coin = false;
       this.state = "fall"; this.anim.t0 = this.T;
-      if (live) { sfx("crash"); vibrate("fall"); }
+      if (live) {
+        sfx("crash"); vibrate("fall");
+        setTimeout(() => scream(CHARS.find((c) => c.id === this.skin)?.voice ?? 1), 90); // kutu çöktükten hemen sonra
+      }
       if (p) this.burst(p[0], p[1], "#c98a52", 22);
       this.ev.hud();
     }

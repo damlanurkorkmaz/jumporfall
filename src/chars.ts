@@ -2,18 +2,18 @@
 export type CharId = "pofuduk" | "nane" | "limon" | "pengu" | "gece" | "kaktus" | "robo" | "kral" | "kutukedi";
 export type Rarity = "common" | "rare" | "epic" | "legendary";
 
-export interface CharDef { id: CharId; rarity: Rarity; price: number; }
+export interface CharDef { id: CharId; rarity: Rarity; price: number; voice: number; } // voice: düşerken çığlığın perdesi
 
 export const CHARS: CharDef[] = [
-  { id: "pofuduk", rarity: "common", price: 0 },
-  { id: "nane", rarity: "common", price: 0 },
-  { id: "limon", rarity: "common", price: 45 },
-  { id: "pengu", rarity: "rare", price: 60 },
-  { id: "gece", rarity: "rare", price: 80 },
-  { id: "kaktus", rarity: "rare", price: 100 },
-  { id: "robo", rarity: "epic", price: 150 },
-  { id: "kral", rarity: "epic", price: 200 },
-  { id: "kutukedi", rarity: "legendary", price: 350 },
+  { id: "pofuduk", rarity: "common", price: 0, voice: 1 },
+  { id: "nane", rarity: "common", price: 0, voice: 0.9 },
+  { id: "limon", rarity: "common", price: 45, voice: 1.4 },
+  { id: "pengu", rarity: "rare", price: 60, voice: 1.12 },
+  { id: "gece", rarity: "rare", price: 80, voice: 0.86 },
+  { id: "kaktus", rarity: "rare", price: 100, voice: 1.02 },
+  { id: "robo", rarity: "epic", price: 150, voice: 0.8 },
+  { id: "kral", rarity: "epic", price: 200, voice: 0.7 },
+  { id: "kutukedi", rarity: "legendary", price: 350, voice: 1.2 },
 ];
 
 export const RARITY_COLOR: Record<Rarity, string> = {
