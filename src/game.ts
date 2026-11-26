@@ -37,7 +37,7 @@ export interface GameEvents {
 }
 
 const GAP = 1.7, CAMH = 2.3;
-const BOX = ["#e6ae6e", "#b9783f", "#9a6233"], OPEN = ["#6e4220", "#b9783f", "#9a6233"];
+const BOX = ["#e6ae6e", "#b9783f", "#9a6233"];
 const STONE = ["#9fb3bd", "#6f8692", "#5b707c"], FIN = ["#fbf6ea", "#c9c0ad", "#aea48f"], CHK = ["#9cc6e8", "#5f8db6", "#4a7399"];
 type P3 = [number, number, number];
 
@@ -268,44 +268,67 @@ export class Game {
     }
   }
 
-  /** Açılmış boş koli: arka kapak dik, yan kapaklar dışa, ön kapak öne sarkık; içi karton, dibi yırtık. */
+  /**
+   * Üstüne basılınca çöken boş koli. k: 0 → kapalı kutu, 1 → tamamen çökmüş.
+   * Üst kenarlar içe eğilir ve ön kenar ortadan göçer; kapaklar içeri doğru katlanıp
+   * kolinin içine sarkar; dibi yırtılır.
+   */
   private drawOpenBox(x: number, z: number, w: number, k: number) {
-    const ctx = this.ctx, hw = w / 2, hd = w / 2, h = 0.55, f = w * 0.46;
-    const L = (a: number, b: number) => a + (b - a) * k;
+    const ctx = this.ctx, hw = w / 2, hd = w / 2, h = 0.55;
     const P = (a: number, b: number, c: number) => this.P(a, b, c);
     const quad = (pts: (P3 | null)[], fill: string, edge = true) => { if (pts.every(Boolean)) this.poly(pts as P3[], fill, edge ? "rgba(50,25,8,.4)" : undefined); };
-    const tape = (pts: (P3 | null)[]) => quad(pts, "rgba(255,226,170,.75)", false);
-    const a = P(x - hw, 0, z - hd), b = P(x + hw, 0, z - hd), c = P(x + hw, 0, z + hd), e = P(x - hw, 0, z + hd);
-    if (!a || !b || !c || !e) return;
-    // Arka kapak: arka kenardan yukarı ve geriye açılır
-    const bzOut = L(z + hd - f, z + hd + f * 0.45), byOut = L(0, f * 0.8);
-    quad([e, c, P(x + hw * 0.96, byOut, bzOut), P(x - hw * 0.96, byOut, bzOut)], "#d39a58");
-    tape([P(x - w * 0.07, 0, z + hd), P(x + w * 0.07, 0, z + hd), P(x + w * 0.07, byOut * 0.55, z + hd + (bzOut - z - hd) * 0.55), P(x - w * 0.07, byOut * 0.55, z + hd + (bzOut - z - hd) * 0.55)]);
-    // Yan kapaklar: sağ ve sol kenarlardan dışa ve hafif yukarı
-    const sy = L(0, f * 0.42);
-    quad([e, a, P(L(x - hw + f, x - hw - f * 0.75), sy, z - hd * 0.94), P(L(x - hw + f, x - hw - f * 0.75), sy, z + hd * 0.94)], "#c98c4e");
-    quad([b, c, P(L(x + hw - f, x + hw + f * 0.75), sy, z + hd * 0.94), P(L(x + hw - f, x + hw + f * 0.75), sy, z - hd * 0.94)], "#c98c4e");
-    // Gövde: dış duvarlar karton, üstü açık
-    const t = this.cube(x, z, w, w, h, 0, OPEN); if (!t) return;
+    // Ağız: köşeler içe çekilir, ağız biraz alçalır, ön kenarın ortası göçer
+    const ins = 0.1 * w * k, yt = -0.06 * k, dent = -0.16 * h * k, sag = -0.07 * h * k;
+    const A3: P3 = [x - hw + ins, yt, z - hd + ins], B3: P3 = [x + hw - ins, yt, z - hd + ins];
+    const C3: P3 = [x + hw - ins, yt, z + hd - ins], E3: P3 = [x - hw + ins, yt, z + hd - ins];
+    const M3: P3 = [x, yt + dent, z - hd + ins * 1.6], N3: P3 = [x, yt + sag, z + hd - ins];
+    const A = P(...A3), B = P(...B3), C = P(...C3), E = P(...E3), M = P(...M3), N = P(...N3);
+    const Ab = P(x - hw, -h, z - hd), Bb = P(x + hw, -h, z - hd), Cb = P(x + hw, -h, z + hd), Eb = P(x - hw, -h, z + hd);
+    if (!A || !B || !C || !E || !M || !N || !Ab || !Bb || !Cb || !Eb) return;
+    const mouth: P3[] = [A, M, B, C, N, E];
+
+    // Kapak: menteşe kenarından (h1-h2) merkeze doğru uzanır; k arttıkça içeri ve aşağı katlanır
+    const theta = k * 1.35; // 0 → düz, ~77° → içe sarkık
+    const flap = (h1: P3, h2: P3, inward: [number, number], len: number, fill: string) => {
+      const dx = inward[0] * len * Math.cos(theta), dz = inward[1] * len * Math.cos(theta), dy = -len * Math.sin(theta);
+      quad([P(...h1), P(...h2), P(h2[0] + dx, h2[1] + dy, h2[2] + dz), P(h1[0] + dx, h1[1] + dy, h1[2] + dz)], fill);
+    };
+
+    // 1) İç kısım: ağzın içine kırpılır
+    this.poly(mouth, "#6e4220");
     ctx.save();
-    ctx.beginPath(); t.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip();
-    const eb = P(x - hw, -h, z + hd), cb = P(x + hw, -h, z + hd), ab = P(x - hw, -h, z - hd), bb = P(x + hw, -h, z - hd);
-    quad([e, c, cb, eb], "#8a5528", false); // içteki arka duvar, ışık alır
-    if (ab && bb && cb && eb) {
-      this.poly([ab, bb, cb, eb], "#140b05"); // dibi yırtılıp açılmış
-      // Yırtık karton kenarı
-      ctx.fillStyle = "#a8683a"; ctx.beginPath(); ctx.moveTo(eb[0], eb[1]);
-      for (let i = 1; i <= 8; i++) { const u = i / 8, px = eb[0] + (cb[0] - eb[0]) * u, py = eb[1] + (cb[1] - eb[1]) * u; ctx.lineTo(px - (cb[0] - eb[0]) / 16, py + (i % 2 ? 1 : 0.35) * eb[2] * 0.06); ctx.lineTo(px, py); }
-      ctx.lineTo(cb[0], cb[1] - eb[2] * 0.02); ctx.lineTo(eb[0], eb[1] - eb[2] * 0.02); ctx.closePath(); ctx.fill();
-    }
+    ctx.beginPath(); mouth.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip();
+    quad([E, N, C, Cb, Eb], "#8a5528", false); // içteki arka duvar
+    this.poly([Ab, Bb, Cb, Eb], "#140b05"); // yırtılmış dip
+    // Yırtık karton dişleri (arka alt kenar)
+    ctx.fillStyle = "#a8683a"; ctx.beginPath(); ctx.moveTo(Eb[0], Eb[1]);
+    for (let i = 1; i <= 8; i++) { const u = i / 8, px = Eb[0] + (Cb[0] - Eb[0]) * u, py = Eb[1] + (Cb[1] - Eb[1]) * u; ctx.lineTo(px - (Cb[0] - Eb[0]) / 16, py + (i % 2 ? 1 : 0.35) * Eb[2] * 0.06); ctx.lineTo(px, py); }
+    ctx.lineTo(Cb[0], Cb[1] - Eb[2] * 0.02); ctx.lineTo(Eb[0], Eb[1] - Eb[2] * 0.02); ctx.closePath(); ctx.fill();
+    // İçe sarkan kapaklar: arka (bize bakar, açık), yanlar (gölgede), ön (arkası görünür, koyu)
+    const lenZ = hd - ins, lenX = hw - ins;
+    flap(E3, C3, [0, -1], lenZ, "#d39a58");
+    flap(A3, E3, [1, 0], lenX, "#b07038");
+    flap(C3, B3, [-1, 0], lenX, "#b07038");
+    flap(A3, M3, [0, 1], lenZ, "#9a6233");
+    flap(M3, B3, [0, 1], lenZ, "#9a6233");
     ctx.restore();
-    // Karton kalınlığı: ağzın açık renkli kenarı
-    ctx.strokeStyle = "#f0c58a"; ctx.lineWidth = Math.max(1.2, a[2] * 0.03);
-    ctx.beginPath(); t.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.stroke();
-    // Ön kapak: ön kenardan öne ve aşağı sarkar
-    const fzOut = L(z - hd + f, z - hd - f * 0.55), fyOut = L(0, -f * 0.6);
-    quad([a, b, P(x + hw * 0.96, fyOut, fzOut), P(x - hw * 0.96, fyOut, fzOut)], "#e6ae6e");
-    tape([P(x - w * 0.07, 0, z - hd), P(x + w * 0.07, 0, z - hd), P(x + w * 0.07, fyOut * 0.6, z - hd + (fzOut - z + hd) * 0.6), P(x - w * 0.07, fyOut * 0.6, z - hd + (fzOut - z + hd) * 0.6)]);
+
+    // 2) Dış duvarlar: alt kenar tam, üst kenar içe eğik; ön duvar ortadan göçük
+    if (x + hw < this.camX) quad([B, C, Cb, Bb], "#9a6233");
+    else if (x - hw > this.camX) quad([E, A, Ab, Eb], "#9a6233");
+    quad([A, M, B, Bb, Ab], "#b9783f");
+    // Göçük kırışığı: ortadan aşağı inen iki kıvrım
+    if (k > 0.05) {
+      const m1 = P(x - w * 0.12, -h * 0.55, z - hd + ins * 0.4), m2 = P(x + w * 0.1, -h * 0.5, z - hd + ins * 0.4);
+      if (m1 && m2) {
+        ctx.strokeStyle = `rgba(90,50,20,${0.55 * k})`; ctx.lineWidth = Math.max(1, A[2] * 0.02);
+        ctx.beginPath(); ctx.moveTo(M[0], M[1]); ctx.lineTo(m1[0], m1[1]); ctx.moveTo(M[0], M[1]); ctx.lineTo(m2[0], m2[1]); ctx.stroke();
+        quad([A, M, m1], "rgba(255,226,170,.18)", false);
+      }
+    }
+    // 3) Karton kalınlığı: ağzın açık renkli kenarı
+    ctx.strokeStyle = "#f0c58a"; ctx.lineWidth = Math.max(1.2, A[2] * 0.03);
+    ctx.beginPath(); mouth.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.stroke();
   }
 
   private drawPlat(i: number, r: PlatRow) {
