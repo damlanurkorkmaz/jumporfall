@@ -26,7 +26,7 @@ SKY = ('<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
        '<radialGradient id="s" cx="0.72" cy="0.5" r="0.45"><stop offset="0" stop-color="#ffe6aa"/><stop offset="1" stop-color="#ffe6aa" stop-opacity="0"/></radialGradient></defs>'
        '<rect width="512" height="512" fill="url(#g)"/><rect width="512" height="512" fill="url(#s)"/>')
 INNER = (f'<g stroke="#2b1a10" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">'
-         f'<svg x="36" y="40" width="440" height="440" viewBox="0 0 120 120">'
+         f'<svg x="-46" y="-14" width="604" height="604" viewBox="0 0 120 120">'
          f'<ellipse cx="60" cy="111" rx="34" ry="5" fill="#000" opacity="0.25" stroke="none"/>{HERO}</svg></g>')
 
 def svg(body, rx=0, sky=True):

@@ -28,10 +28,10 @@ function tone(f: number, f2: number, d: number, type: OscillatorType, v: number,
   o.connect(g).connect(out || master); o.start(t); o.stop(t + d + 0.03);
 }
 
-function noise(d: number, v: number, freq: number) {
+function noise(d: number, v: number, freq: number, curve = 1) {
   const a = ctx(); if (!a || !master) return;
   const b = a.createBuffer(1, Math.floor(a.sampleRate * d), a.sampleRate), ch = b.getChannelData(0);
-  for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+  for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, curve);
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = b; f.type = "lowpass"; f.frequency.value = freq; g.gain.value = v;
   s.connect(f).connect(g).connect(master); s.start();
@@ -45,7 +45,7 @@ export function sfx(k: Sfx): void {
     case "land": tone(170, 70, 0.12, "triangle", 0.2); break;
     case "tap": tone(600, 500, 0.06, "triangle", 0.08); break;
     case "coin": tone(988, 988, 0.07, "square", 0.04); tone(1319, 1319, 0.16, "square", 0.04, 0.07); break;
-    case "crash": noise(0.35, 0.5, 1400); tone(420, 50, 0.8, "sawtooth", 0.035, 0.05); break;
+    case "crash": noise(0.22, 0.28, 900, 2); tone(150, 55, 0.18, "triangle", 0.35); break; // boğuk koli çökmesi
     case "quake": noise(0.7, 0.6, 300); break;
     case "win": [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, "square", 0.045, i * 0.1)); break;
     case "lose": [392, 330, 262].forEach((f, i) => tone(f, f * 0.98, 0.25, "triangle", 0.12, i * 0.16)); break;
@@ -54,29 +54,24 @@ export function sfx(k: Sfx): void {
 }
 
 /**
- * Düşerken "aaağğ" çığlığı: testere dişi dalga, "a" ünlüsünün formantlarından geçer;
- * perde önce hafifçe yükselir sonra aşağı kayar, ses düştükçe kısılıp boğuklaşır.
- * pitch: karakterin ses perdesi (1 = Pofuduk).
+ * Düşerken yumuşak "uuu": üçgen dalga "u" ünlüsünün formantlarından geçer; perde hafifçe
+ * yükselip aşağı kayar, ses düştükçe boğuklaşıp kısılır. pitch: karakterin ses perdesi (1 = Pofuduk).
  */
-export function scream(pitch = 1, out?: AudioNode): void {
+export function fallVoice(pitch = 1, out?: AudioNode): void {
   if (!prefs.sfx) return;
   const a = out ? (out.context as AudioContext) : ctx(); if (!a || !(out || master)) return;
-  const t = a.currentTime + 0.02, dur = 1.05, f0 = 470 * pitch;
-  const o = a.createOscillator(); o.type = "sawtooth";
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.linearRampToValueAtTime(f0 * 1.12, t + 0.14);
-  o.frequency.exponentialRampToValueAtTime(f0 * 0.3, t + dur);
-  const lfo = a.createOscillator(), lg = a.createGain(); // titreme
-  lfo.frequency.value = 7.5; lg.gain.value = f0 * 0.045; lfo.connect(lg).connect(o.frequency);
-  const mix = a.createGain(); mix.gain.value = 1;
-  for (const [f, q, g] of [[820, 6, 1], [1200, 8, 0.7], [2600, 10, 0.25]] as const) { // "a" ünlüsü
-    const bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f * (0.85 + 0.15 * pitch); bp.Q.value = q;
+  const t = a.currentTime + 0.02, dur = 0.75, f0 = 360 * pitch;
+  const o = a.createOscillator(); o.type = "triangle";
+  o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 1.08, t + 0.1); o.frequency.exponentialRampToValueAtTime(f0 * 0.47, t + dur);
+  const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 5; lg.gain.value = f0 * 0.02; lfo.connect(lg).connect(o.frequency);
+  const mix = a.createGain();
+  for (const [f, q, g] of [[380, 4, 1], [820, 6, 0.35]] as const) {
+    const bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q;
     const bg = a.createGain(); bg.gain.value = g; o.connect(bp).connect(bg).connect(mix);
   }
-  const lp = a.createBiquadFilter(); lp.type = "lowpass"; // uzaklaştıkça boğuklaşır
-  lp.frequency.setValueAtTime(6000, t); lp.frequency.exponentialRampToValueAtTime(700, t + dur);
-  const env = a.createGain();
-  env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.5, t + 0.04);
+  const dry = a.createGain(); dry.gain.value = 0.25; o.connect(dry).connect(mix);
+  const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(600, t + dur);
+  const env = a.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.5, t + 0.06);
   env.gain.setValueAtTime(0.5, t + 0.3); env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   mix.connect(lp).connect(env).connect(out || master!);
   o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);

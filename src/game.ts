@@ -1,7 +1,7 @@
 /** Oyun motoru: kutu sıraları, zıplama, düşme, kamera ve çizim. */
 import { CHARS, charImage, type CharId } from "./chars";
 import { coinImage } from "./coin";
-import { scream, sfx, vibrate } from "./audio";
+import { fallVoice, sfx, vibrate } from "./audio";
 
 export interface LevelDef { rows: number; cols: number; coins?: number; move?: boolean; time?: number; fog?: number; quake?: boolean; }
 
@@ -142,11 +142,12 @@ export class Game {
       if (this.mode === "endless") this.extend();
       this.ev.hud();
     } else {
-      this.falls++; b.known = true; b.kAt = this.falls; b.bt = this.T; b.coin = false;
+      this.falls++; b.known = true; b.kAt = this.falls; b.bt = this.T;
+      if (b.coin) { b.coin = false; if (live) { this.ev.coin(); sfx("coin"); } if (p) this.burst(p[0], p[1] - p[2] * 0.6, "#ffd23f", 14); } // çürük kutudaki altın da alınır
       this.state = "fall"; this.anim.t0 = this.T;
       if (live) {
         sfx("crash"); vibrate("fall");
-        setTimeout(() => scream(CHARS.find((c) => c.id === this.skin)?.voice ?? 1), 90); // kutu çöktükten hemen sonra
+        setTimeout(() => fallVoice(CHARS.find((c) => c.id === this.skin)?.voice ?? 1), 90); // kutu çöktükten hemen sonra
       }
       if (p) this.burst(p[0], p[1], "#c98a52", 22);
       this.ev.hud();

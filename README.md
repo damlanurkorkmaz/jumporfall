@@ -34,7 +34,7 @@ Telefonun ana ekranındaki ad: iOS'ta **Jump or Fall**; Android'de cihaz Türkç
 | 1 | İlk Adım | 5 sıra, 3 kutu |
 | 2 | Isınma | 7 sıra |
 | 3 | Dört Yol | Her sırada 4 kutu |
-| 4 | Yem Altınlar | Altınlar çürük kutularda da çıkar |
+| 4 | Yem Altınlar | Altınlar çürük kutularda da çıkar; alırsın ama düşersin |
 | 5 | Kayan Sıralar | Sıralar sağa sola kayar |
 | 6 | Saat İşliyor | 40 saniye; süre biterse kutular yeniden karılır |
 | 7 | Sis | Çöken kutular ve kurdeleler 2 düşüşten sonra kaybolur |
