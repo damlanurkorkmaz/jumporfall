@@ -99,11 +99,20 @@ Codemagic, `main` dalına her push'ta `codemagic.yaml` içindeki `ios-app-store`
 
 `pages.yml` oyunu GitHub Pages'e yayınlar (*Settings → Pages → Source: GitHub Actions*). Gizlilik ve destek sayfaları da buradan yayınlanır.
 
+## App Store vitrin görselleri
+
+`tools/store/make_screens.py`, oyun ekran görüntülerinden 1320×2868 (iPhone 6.9") vitrin görselleri üretir: yeşil hediye kurdelesi üstünde başlık, altında açıklama, telefon çerçevesi; 1. ve 5. karede "Reklamsız / İnternetsiz oynanır" rozetleri. Türkçe ve İngilizce başlıklar betiğin başındaki `SLIDES` listesindedir.
+
+```bash
+python3 tools/store/make_screens.py <ekran_klasörü> <çıktı_klasörü>   # tr_1..5 ve en_1..5 PNG'leri
+```
+
 ## App Store bilgileri
 
 - **Gizlilik politikası:** https://damlanurkorkmaz.github.io/jumporfall/gizlilik.html
 - **Destek:** https://damlanurkorkmaz.github.io/jumporfall/destek.html
 - **Uygulama gizliliği:** Veri toplanmıyor (hesap, reklam, analiz ve uygulama içi satın alma yok).
+- **İletişim:** damlanrkorkmaz@gmail.com
 - **Cihaz:** iPhone, dikey.
 
 ## Yol haritası fikirleri
