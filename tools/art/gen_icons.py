@@ -1,8 +1,9 @@
-"""Uygulama simgeleri ve açılış ekranları: gün batımı gökyüzünde karton kutudan bakan Kutu Kedi.
+"""Uygulama simgeleri ve açılış ekranları: gün batımı gökyüzünde karton kutudan bakan Pofuduk.
 PWA, Android ve iOS için üretir.
 
 Kullanım: python3 tools/art/gen_icons.py   (rsvg-convert ve ImageMagick gerekir)
-Karakter çizimi src/chars.ts içindeki "kutukedi" SVG'sinden okunur.
+Pofuduk ve karton kutu, src/chars.ts içindeki "pofuduk" ve "kutukedi" çizimlerinden birleştirilir
+(profil resmindeki A seçeneğiyle aynı).
 """
 import os, re, json, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -10,7 +11,14 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 
 src = open(os.path.join(ROOT, "src", "chars.ts"), encoding="utf-8").read()
 body = json.loads("{" + re.search(r"const BODY: Record<CharId, string> = \{(.*?)\n\};", src, re.S).group(1) + "}")
-CAT = body["kutukedi"]
+# Pofuduk (ayakları kutunun içinde kaldığı için çizilmez), küçültülüp yukarı alınır;
+# önüne Kutu Kedi çiziminin kutusu ve pembe patiler gelir.
+POF = re.sub(r'<ellipse cx="(45|75)" cy="103"[^>]*/?>(</ellipse>)?', "", body["pofuduk"])
+box = body["kutukedi"]
+BOX = box[box.index('<rect x="22" y="68"'):].replace('fill="#ffb067"', 'fill="#ff6b6b"')
+if BOX.endswith("</g>"): BOX = BOX[:-4]
+HERO = f'<g transform="translate(60 52) scale(0.78) translate(-60 -60)">{POF}</g>{BOX}'
+
 
 BG = "#13294B"
 SKY = ('<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
@@ -19,7 +27,7 @@ SKY = ('<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
        '<rect width="512" height="512" fill="url(#g)"/><rect width="512" height="512" fill="url(#s)"/>')
 INNER = (f'<g stroke="#2b1a10" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">'
          f'<svg x="36" y="40" width="440" height="440" viewBox="0 0 120 120">'
-         f'<ellipse cx="60" cy="111" rx="34" ry="5" fill="#000" opacity="0.25" stroke="none"/>{CAT}</svg></g>')
+         f'<ellipse cx="60" cy="111" rx="34" ry="5" fill="#000" opacity="0.25" stroke="none"/>{HERO}</svg></g>')
 
 def svg(body, rx=0, sky=True):
     clip = f'<clipPath id="r"><rect width="512" height="512" rx="{rx}"/></clipPath>' if rx else ""
