@@ -89,8 +89,8 @@ android/ ios/  Capacitor yerel projeleri
 
 Codemagic, `main` dalına her push'ta `codemagic.yaml` içindeki `ios-app-store` iş akışıyla derleyip TestFlight'a yükler. İlk kez çalıştırmadan önce:
 
-1. Apple Developer'da bundle ID'yi kaydet: `com.damlanurkorkmaz.jumporfall`
-2. App Store Connect'teki Apple ID (`6839609719`) `codemagic.yaml` içinde `APP_STORE_APPLE_ID` olarak yazılı.
+1. Apple Developer'da bundle ID: `com.damlanur.jumporfallgame` (iOS). Android paket adı `com.damlanurkorkmaz.jumporfall` olarak kalır.
+2. App Store Connect'teki Apple ID (`6839620992`) `codemagic.yaml` içinde `APP_STORE_APPLE_ID` olarak yazılı.
 
 **Build numarası** her derlemede otomatik olarak bir artar: Codemagic, App Store Connect'teki (TestFlight ve App Store) en büyük build numarasını okur ve bir fazlasını kullanır; hiç derleme yoksa 1'den başlar. Sürüm numarasını (1.0.0 → 1.1.0) değiştirmek için Xcode'daki `MARKETING_VERSION`'ı güncelle.
 3. Codemagic'te App Store Connect API anahtarı (`GunNotuASC`) ve dağıtım sertifikası tanımlı olmalı (Patili Garson ile aynı).
