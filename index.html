@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#13294B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Jump or Fall</title>
+</head>
+<body>
+  <canvas id="cv" aria-hidden="true"></canvas>
+
+  <!-- Oyun içi üst bilgi -->
+  <div id="hud">
+    <div class="bar">
+      <button class="ib" id="b-pause" data-i18n-aria="paused"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+      <div class="ht"><b id="h-title"></b><span id="h-sub"></span></div>
+      <div class="coin"><i></i><span class="coins-n">0</span></div>
+    </div>
+    <div id="timer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><div class="track"><div id="t-fill"></div></div><span id="t-left"></span></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <div id="hint" data-i18n="tapHint"></div>
+
+  <!-- Ana menü -->
+  <section class="screen" id="s-menu">
+    <div class="topbar">
+      <button class="ib" data-go="settings" data-i18n-aria="settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <div class="coin"><i></i><span class="coins-n">0</span></div>
+    </div>
+    <div class="menu-title">
+      <h1 id="logo"></h1>
+      <p data-i18n="tagline"></p>
+    </div>
+    <div class="menu-actions">
+      <button class="btn" data-go="levels" data-i18n="levels"></button>
+      <button class="btn alt" id="b-endless" data-i18n="endless"></button>
+      <div class="row2">
+        <button class="btn ghost" data-go="shop" data-i18n="characters"></button>
+        <button class="btn gold" id="b-daily"><span data-i18n="daily"></span><span class="badge" id="daily-badge">+10</span></button>
+      </div>
+      <div class="note" id="m-best"></div>
+    </div>
+  </section>
+
+  <!-- Bölüm seçimi -->
+  <section class="screen dim" id="s-levels">
+    <div class="head"><button class="ib" data-go="menu" data-i18n-aria="back">‹</button><div><h2 data-i18n="levels"></h2><div class="sub" id="lv-sub"></div></div></div>
+    <div class="scroll"><div class="lv-grid" id="lv-grid"></div></div>
+  </section>
+
+  <!-- Bölüm tanıtımı -->
+  <section class="screen dim center" id="s-intro">
+    <div class="card intro">
+      <div class="lv-badge" id="i-num"></div>
+      <div class="kicker" id="i-kicker"></div>
+      <h2 id="i-name"></h2>
+      <div class="chips" id="i-mods"></div>
+      <p id="i-desc"></p>
+      <div class="rule" id="i-rule"></div>
+      <button class="btn" id="b-start" data-i18n="start"></button>
+      <button class="btn ghost small" data-go="levels" data-i18n="back"></button>
+    </div>
+  </section>
+
+  <!-- Duraklat -->
+  <section class="screen dim center" id="s-pause">
+    <div class="card">
+      <h2 data-i18n="paused"></h2>
+      <button class="btn" id="b-resume" data-i18n="resume"></button>
+      <button class="btn alt small" id="b-restart" data-i18n="restart"></button>
+      <button class="btn ghost small" id="b-quit" data-i18n="quit"></button>
+    </div>
+  </section>
+
+  <!-- Bölüm sonu / can bitti -->
+  <section class="screen dim center" id="s-result">
+    <div class="card">
+      <h2 id="r-title"></h2>
+      <div class="sub-dark" id="r-sub"></div>
+      <div class="stars" id="r-stars"></div>
+      <div class="stats" id="r-stats"></div>
+      <div class="sub-dark strong" id="r-note"></div>
+      <button class="btn" id="b-next"></button>
+      <div class="row2"><button class="btn alt small" id="b-again"></button><button class="btn ghost small" id="b-menu" data-i18n="menu"></button></div>
+    </div>
+  </section>
+
+  <!-- Karakterler -->
+  <section class="screen dim" id="s-shop">
+    <div class="head"><button class="ib" data-go="menu" data-i18n-aria="back">‹</button><h2 data-i18n="characters"></h2><div class="coin"><i></i><span class="coins-n">0</span></div></div>
+    <div class="scroll">
+      <div class="showcase">
+        <div class="stage"><div class="pedestal"></div><img id="sc-img" alt="" /></div>
+        <div class="sc-info">
+          <span class="rarity" id="sc-rarity"></span>
+          <div class="sc-name" id="sc-name"></div>
+          <div class="sc-line" id="sc-line"></div>
+          <button class="btn sc-btn" id="sc-btn"></button>
+        </div>
+      </div>
+      <div class="ch-grid" id="ch-grid"></div>
+      <div class="legend" id="legend"></div>
+      <div class="note" data-i18n="shopFoot"></div>
+    </div>
+  </section>
+
+  <!-- Ayarlar -->
+  <section class="screen dim" id="s-settings">
+    <div class="head"><button class="ib" data-go="menu" data-i18n-aria="back">‹</button><h2 data-i18n="settings"></h2></div>
+    <div class="scroll">
+      <div class="panel">
+        <div class="p-title"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><span data-i18n="language"></span></div>
+        <div class="seg" id="lang-seg">
+          <button data-lang="auto" data-i18n="auto"></button><button data-lang="tr">Türkçe</button><button data-lang="en">English</button>
+        </div>
+        <div class="p-note" data-i18n="autoNote"></div>
+      </div>
+      <div class="panel list">
+        <label class="tg"><span data-i18n="sfx"></span><input type="checkbox" id="o-sfx" /><i></i></label>
+        <label class="tg"><span data-i18n="music"></span><input type="checkbox" id="o-music" /><i></i></label>
+        <label class="tg"><span data-i18n="vibration"></span><input type="checkbox" id="o-vib" /><i></i></label>
+      </div>
+      <div class="panel list">
+        <button class="li" id="b-howto"><span data-i18n="howto"></span><span aria-hidden="true">›</span></button>
+        <a class="li" id="a-privacy" href="https://damlanurkorkmaz.github.io/jumporfall/gizlilik.html" target="_blank" rel="noopener"><span data-i18n="privacy"></span><span aria-hidden="true">›</span></a>
+      </div>
+      <div class="note" id="version"></div>
+    </div>
+  </section>
+
+  <!-- Günlük ödül -->
+  <section class="screen dim center" id="s-daily">
+    <div class="card">
+      <h2 data-i18n="dailyTitle"></h2>
+      <div class="sub-dark" id="d-streak"></div>
+      <div class="d-coin"><i></i></div>
+      <div class="d-amount" id="d-amount"></div>
+      <p id="d-text"></p>
+      <button class="btn" id="b-daily-ok"></button>
+    </div>
+  </section>
+
+  <!-- Nasıl oynanır -->
+  <section class="screen dim center" id="s-howto">
+    <div class="card howto">
+      <h2 data-i18n="howtoTitle"></h2>
+      <ol>
+        <li><span class="n">1</span><span data-i18n="howto1"></span></li>
+        <li><span class="n">2</span><span data-i18n="howto2"></span></li>
+        <li><span class="n">3</span><span data-i18n="howto3"></span></li>
+      </ol>
+      <button class="btn" id="b-howto-ok" data-i18n="gotIt"></button>
+    </div>
+  </section>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

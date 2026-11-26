@@ -1,0 +1,28 @@
+{
+  "name": "jump-or-fall",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Jump or Fall (Zıpla ya da Düş) – doğru kutuya zıpla, yanlışı çöker: hafıza ve şans oyunu",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "icons": "python3 tools/art/gen_icons.py",
+    "cap:sync": "npm run build && npx cap sync"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/device": "^6.0.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/ios": "^6.1.0",
+    "@capacitor/preferences": "^6.0.4",
+    "@fontsource/baloo-2": "^5.3.0"
+  }
+}

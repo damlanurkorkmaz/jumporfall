@@ -1,0 +1,15 @@
+{
+  "name": "Jump or Fall",
+  "short_name": "Jump or Fall",
+  "description": "Jump on the right box. The wrong one breaks — but broken boxes stay put.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#13294B",
+  "theme_color": "#13294B",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

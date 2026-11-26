@@ -1,0 +1,8 @@
+{
+  "appId": "com.damlanurkorkmaz.jumporfall",
+  "appName": "Jump or Fall",
+  "webDir": "dist",
+  "backgroundColor": "#13294B",
+  "android": { "backgroundColor": "#13294B" },
+  "ios": { "backgroundColor": "#13294B", "contentInset": "never" }
+}

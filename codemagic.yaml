@@ -1,0 +1,101 @@
+# Codemagic: Jump or Fall iOS derleme ve TestFlight'a yükleme
+#
+# Jump or Fall bir Capacitor uygulaması: önce web oyunu derlenir (npm run build),
+# sonra `npx cap sync ios` ile ios/App projesine kopyalanır ve CocoaPods kurulur.
+# Xcode projesi: ios/App/App.xcworkspace, şema: App.
+#
+# Kullanmadan önce:
+# 1. Codemagic > Team settings > Team integrations > Developer Portal'a App Store Connect API anahtarını ekle.
+#    Anahtarın Codemagic'teki adını aşağıdaki `app_store_connect:` satırına yaz.
+# 2. Apple Developer hesabında bundle ID'yi (com.damlanurkorkmaz.jumporfall) kaydet,
+#    App Store Connect'te "Jump or Fall" için uygulama kaydını oluştur
+#    (birincil dil: English; Türkçe yerelleştirmede ad: "Zıpla ya da Düş: Kutu Oyunu").
+# 3. App Store Connect > Jump or Fall > Genel Bilgiler'deki "Apple ID" numarasını APP_STORE_APPLE_ID'ye yaz.
+# 4. Codemagic > Code signing identities'e bir "Apple Distribution" sertifikası ekle
+#    (ya da Codemagic'e oluşturt). Profil, aşağıdaki ios_signing ile otomatik alınır.
+
+workflows:
+  ios-app-store:
+    name: Jump or Fall – App Store
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: GunNotuASC   # Codemagic'teki API anahtarının adı
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.damlanurkorkmaz.jumporfall
+      vars:
+        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
+        XCODE_SCHEME: "App"
+        APP_STORE_APPLE_ID: 0      # TODO: App Store Connect'te JUMP OR FALL'un Apple ID'sini yaz (uygulama kaydı oluşunca)
+      node: 20
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - push
+      cancel_previous_builds: true   # arka arkaya push'larda eski derleme iptal edilir
+      branch_patterns:
+        - pattern: main
+          include: true
+    scripts:
+      - name: Bağımlılıkları kur
+        script: npm ci
+      - name: Web oyununu derle
+        script: npm run build
+      - name: Capacitor iOS senkronizasyonu (CocoaPods dahil)
+        script: npx cap sync ios
+      - name: Kod imzalama ayarlarını projeye uygula
+        script: xcode-project use-profiles --project ios/App/App.xcodeproj
+      - name: Build numarasını ayarla
+        script: |
+          # Tarih-saat tabanlı numara (YYMMDDHHmm): her zaman artar, aynı anda çalışan
+          # derlemelerde bile çakışmaz. TestFlight'taki son numaradan küçük kalırsa onun bir fazlası kullanılır.
+          STAMP=$(date -u +%y%m%d%H%M)
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          BUILD_NUMBER=$STAMP
+          if [ "$LATEST" -ge "$BUILD_NUMBER" ] 2>/dev/null; then BUILD_NUMBER=$((LATEST + 1)); fi
+          echo "TestFlight'taki son numara: $LATEST · Yeni build numarası: $BUILD_NUMBER"
+          cd ios/App
+          agvtool new-version -all "$BUILD_NUMBER"
+      - name: IPA oluştur
+        script: |
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Derleme TestFlight'a yüklenir; iç test kullanıcıları (ekip) incelemesiz hemen alır.
+        # Dış test grubuna göndermek için App Store Connect > TestFlight > Test Bilgileri doldurulup bu satır true yapılmalı.
+        submit_to_testflight: false
+        submit_to_app_store: false   # İlk sürümü TestFlight'ta deneyip mağazaya elle gönder
+
+  # Android APK: Codemagic'ten elle başlatılır (Start new build > android-apk).
+  # Her main push'unda GitHub Actions da aynı APK'yı derler (.github/workflows/android.yml).
+  android-apk:
+    name: Jump or Fall – Android APK
+    max_build_duration: 30
+    instance_type: linux_x2
+    environment:
+      node: 20
+      java: 17
+    scripts:
+      - name: Bağımlılıkları kur
+        script: npm ci
+      - name: Web oyununu derle
+        script: npm run build
+      - name: Capacitor Android senkronizasyonu
+        script: npx cap sync android
+      - name: Debug APK derle
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
